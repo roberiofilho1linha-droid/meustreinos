@@ -68,6 +68,7 @@ Depois de instalado, o app abre em tela cheia e funciona sem internet.
 ## 5. Funcionalidades
 
 **Treino**
+- **▶ Iniciar treino** começa a contar o tempo (o relógio aparece no topo e no menu). **■ Finalizar treino** para a contagem e grava o treino automaticamente com a duração. Se o aluno marcar a primeira série sem iniciar, a contagem começa sozinha.
 - Escolha do programa e do treino (A, B, C…). O app sugere o próximo treino da sequência.
 - Carga e repetições por série. O campo mostra em cinza a marca da última vez.
 - ✓ em cada série inicia o cronômetro com o intervalo do exercício (+15 s / parar).
