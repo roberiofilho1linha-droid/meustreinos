@@ -1,6 +1,6 @@
 // Service worker: permite abrir o app sem internet depois do primeiro acesso.
 // Ao publicar uma versão nova do index.html, aumente o número da VERSAO abaixo.
-const VERSAO = 'treinos-20261230-2201';
+const VERSAO = 'treinos-20261231-1455';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
