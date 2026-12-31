@@ -141,7 +141,7 @@ body:not(.ok)>:not(#gate):not(script){display:none!important}body.ok #gate{displ
 <section id="v-evolucao" class="hide"></section>
 <section id="v-historico" class="hide"></section>
 <section id="v-biblioteca" class="hide"></section>
-<p class="status">Versão do app: 20261230-1843</p><p class="status" id="sync">Carregando seus dados…</p>
+<p class="status">Versão do app: 20261230-2201</p><p class="status" id="sync">Carregando seus dados…</p>
 </main>
 <div id="timer"><div id="tbar"></div><div class="wrap"><span id="tnum">0:00</span><span class="grow" id="tlbl">Descanso</span><button id="tplus" type="button">+15s</button><button id="tstop" type="button">Parar</button></div></div>
 
@@ -185,12 +185,13 @@ function restTxt(ex,p,week){const r=ex.rest;if(!r)return '';if(r==='P'){const s=
 const fmtS=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min':s+' s';
 
 let T=null;
-function startTimer(sec,label){if(!sec)return;clearInterval(T&&T.h);const end=Date.now()+sec*1000;T={end,total:sec,h:0};$('#timer').style.display='block';$('#tlbl').textContent=label;
+function stopRest(){if(T){clearInterval(T.h);clearTimeout(T.hide)}T=null;$('#timer').style.display='none'}
+function startTimer(sec,label){if(!sec)return;if(T){clearInterval(T.h);clearTimeout(T.hide)}const end=Date.now()+sec*1000;T={end,total:sec,h:0};$('#timer').style.display='block';$('#tlbl').textContent=label;
   const tick=()=>{const left=Math.max(0,Math.round((T.end-Date.now())/1000));$('#tnum').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('#tbar').style.width=(100*left/T.total)+'%';
-    if(!left){clearInterval(T.h);$('#tlbl').textContent='Hora da próxima série';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}};
+    if(!left){clearInterval(T.h);$('#tlbl').textContent='Hora da próxima série';T.hide=setTimeout(stopRest,15000);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}};
   tick();T.h=setInterval(tick,250)}
-$('#tplus').onclick=()=>{if(T){T.end+=15000;T.total+=15}};
-$('#tstop').onclick=()=>{if(T)clearInterval(T.h);$('#timer').style.display='none'};
+$('#tplus').onclick=()=>{if(!T)return;clearTimeout(T.hide);if(T.end<Date.now()){startTimer(15,$('#tlbl').textContent);return}T.end+=15000;T.total+=15};
+$('#tstop').onclick=stopRest;
 
 /* ---------- treino do dia ---------- */
 let cur=null; // {prog,wid,week,vals:{exIdx:[{kg,reps,ok}]}}
@@ -312,7 +313,7 @@ function onTreino(e){const t=e.target;
   if(t.classList.contains('done')){const ei=t.dataset.e,si=t.dataset.s;cur.vals[ei]=cur.vals[ei]||[];const v=cur.vals[ei][si]=cur.vals[ei][si]||{};
     const ins=t.parentNode.querySelectorAll(`input[data-e="${ei}"][data-s="${si}"]:not([data-x])`);ins.forEach(i=>{if(!i.value&&i.placeholder){i.value=i.placeholder;v[i.dataset.f]=i.placeholder}});
     v.ok=!v.ok;t.classList.toggle('on',v.ok);LS.set('tr_draft',cur);if(v.ok)startTimer(+t.dataset.r,t.closest('.ex').querySelector('h3').textContent);updFin();return}
-  if(t.id==='clr'){if(t.dataset.c){newCur(cur.prog,cur.wid);renderTreino();tickClock()}else{t.dataset.c=1;t.textContent='Confirmar limpar'}return}
+  if(t.id==='clr'){if(t.dataset.c){stopRest();newCur(cur.prog,cur.wid);renderTreino();tickClock()}else{t.dataset.c=1;t.textContent='Confirmar limpar'}return}
   if(t.id==='startbtn'){startSession();const y=scrollY;renderTreino();scrollTo(0,y);return}
   if(t.dataset.fin){finish(t);return}
   if(t.dataset.lib){libOpen=t.dataset.lib;libGroup='Todos';libQ='';go('biblioteca')}
@@ -324,7 +325,7 @@ $('#v-treino').addEventListener('change',e=>{if(e.target.id==='selp'){settings.a
 let finAsk=null;
 async function finish(btn){const p=PB[cur.prog],w=p.workouts.find(x=>x.id===cur.wid),msg=t=>{const m=$('#finmsg');if(m){m.textContent=t;m.scrollIntoView({block:'center'})}};
   const filledN=Object.values(cur.vals).flat().filter(x=>x&&(x.kg||x.reps)).length;
-  if(!filledN){if(finAsk==='empty'){finAsk=null;newCur(cur.prog,cur.wid);renderTreino();tickClock();msg('Treino encerrado sem registros.');return}
+  if(!filledN){if(finAsk==='empty'){finAsk=null;stopRest();newCur(cur.prog,cur.wid);renderTreino();tickClock();msg('Treino encerrado sem registros.');return}
     finAsk='empty';msg('Nenhuma série registrada. Toque em Finalizar de novo para encerrar sem salvar.');return}
   if(cur.srpe==null&&finAsk!=='borg'){finAsk='borg';msg('Antes de salvar: marque o esforço geral do treino (Borg) logo acima e toque em Finalizar. Ou toque em Finalizar de novo para salvar sem a nota.');return}
   finAsk=null;if(!cur.started)cur.started=Date.now();const ended=Date.now();
@@ -333,7 +334,7 @@ async function finish(btn){const p=PB[cur.prog],w=p.workouts.find(x=>x.id===cur.
   const vol=ex.reduce((a,x)=>a+x.sets.reduce((b,s)=>b+(s.kg||0)*(s.reps||0)+(s.x||[]).reduce((c,y)=>c+(y.kg||0)*(y.reps||0),0),0),0);
   const s={kind:'session',id:'s'+Date.now(),date:new Date().toISOString(),prog:p.id,progName:p.name,wid:w.id,wname:w.name,week:nWeeks(p)?cur.week:null,min:Math.max(1,Math.round((ended-cur.started)/60000)),start:new Date(cur.started).toISOString(),end:new Date(ended).toISOString(),vol:Math.round(vol),ex,pre:cur.pre,srpe:cur.srpe,target:targetRPE(p,cur.week)};
   if(s.srpe!=null&&s.min)s.load=s.srpe*Math.min(s.min,240);
-  document.querySelectorAll('[data-fin]').forEach(b=>b.disabled=true);await saveSession(s);newCur(p.id);renderTreino();tickClock();
+  document.querySelectorAll('[data-fin]').forEach(b=>b.disabled=true);await saveSession(s);stopRest();newCur(p.id);renderTreino();tickClock();
   $('#finmsg').textContent=`Treino ${w.id} salvo: ${s.min} min, ${ex.length} exercícios, ${Math.round(vol).toLocaleString('pt-BR')} kg de volume. Próximo: treino ${cur.wid}.`;scrollTo(0,document.body.scrollHeight)}
 
 /* ---------- programas ---------- */
